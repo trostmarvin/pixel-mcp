@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **WSL2 Support**: The server now works when running on Linux inside WSL2
+  with `aseprite_path` pointing at a Windows Aseprite executable. Paths are
+  translated at the Aseprite boundary via `wslpath` (auto-detected — no
+  configuration needed); all tool-visible paths remain Linux paths.
+
 ## [0.5.0] - 2025-10-18
 
 ### Added

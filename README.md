@@ -68,6 +68,23 @@ Create `~/.config/pixel-mcp/config.json`:
 - `log_file` (optional): Path to log file for persistent logging. If empty, logs only to stderr.
 - `enable_timing` (optional): Enable request tracking and operation timing. Defaults to `false`.
 
+**Using from WSL2 with Windows Aseprite:**
+
+If the server runs inside WSL2 but Aseprite is installed on Windows, point
+`aseprite_path` at the Windows executable through `/mnt/c/...`:
+
+```json
+{
+  "aseprite_path": "/mnt/c/Program Files (x86)/Steam/steamapps/common/Aseprite/Aseprite.exe",
+  "temp_dir": "/tmp/pixel-mcp"
+}
+```
+
+The server detects this combination (Linux host + `.exe` target + `wslpath`
+available) and automatically translates script and sprite paths to Windows
+form at the Aseprite boundary. All paths in tool requests and responses stay
+Linux paths.
+
 ### 3. Run
 
 ```bash

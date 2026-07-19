@@ -59,8 +59,12 @@ func New(cfg *config.Config, logger core.Logger) (*Server, error) {
 	// Create Aseprite client
 	client := aseprite.NewClient(cfg.AsepritePath, cfg.TempDir, cfg.Timeout)
 
-	// Create Lua generator
-	gen := aseprite.NewLuaGenerator()
+	// Create Lua generator with path mapping for the configured Aseprite
+	mapper := aseprite.DetectPathMapper(cfg.AsepritePath)
+	if _, ok := mapper.(aseprite.WSLPathMapper); ok {
+		logger.Information("WSL path translation enabled (Windows Aseprite driven from Linux)")
+	}
+	gen := aseprite.NewLuaGeneratorWithMapper(mapper)
 
 	// Create MCP server
 	mcpServer := mcp.NewServer(&mcp.Implementation{
