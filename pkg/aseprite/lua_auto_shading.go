@@ -22,6 +22,10 @@ import (
 //
 // The script imports the shaded image and applies it to the specified layer/frame.
 func (g *LuaGenerator) ApplyAutoShadingResult(tempImagePath string, layerName string, frameNumber int, generatedColors []string, regionsShadedCount int) string {
+	mappedImagePath, err := g.mapPath(tempImagePath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
 	// Build color list for palette addition
 	colorList := "{\n"
 	for i, hexColor := range generatedColors {
@@ -128,7 +132,7 @@ spr:saveAs(spr.filename)
 print(json)`,
 		EscapeString(layerName), // layer name for finding
 		EscapeString(layerName), // layer name for error
-		tempImagePath,           // shaded image path
+		mappedImagePath,         // shaded image path
 		frameNumber,             // frame number for cel lookup
 		frameNumber,             // frame number for error message
 		frameNumber,             // frame number for newCel

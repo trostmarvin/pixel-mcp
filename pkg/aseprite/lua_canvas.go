@@ -19,6 +19,12 @@ import "fmt"
 //
 // The generated script prints the filename on success.
 func (g *LuaGenerator) CreateCanvas(width, height int, colorMode ColorMode, filename string) string {
+	mappedFilename, err := g.mapPath(filename)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedSavePath := EscapeString(mappedFilename)
+	// The printed path is the tool-visible result and stays in host form.
 	escapedFilename := EscapeString(filename)
 
 	// For indexed sprites, set transparent color to index 255 to allow index 0 to be used for actual colors
@@ -26,12 +32,12 @@ func (g *LuaGenerator) CreateCanvas(width, height int, colorMode ColorMode, file
 		return fmt.Sprintf(`local spr = Sprite(%d, %d, %s)
 spr.transparentColor = 255
 spr:saveAs("%s")
-print("%s")`, width, height, colorMode.ToLua(), escapedFilename, escapedFilename)
+print("%s")`, width, height, colorMode.ToLua(), escapedSavePath, escapedFilename)
 	}
 
 	return fmt.Sprintf(`local spr = Sprite(%d, %d, %s)
 spr:saveAs("%s")
-print("%s")`, width, height, colorMode.ToLua(), escapedFilename, escapedFilename)
+print("%s")`, width, height, colorMode.ToLua(), escapedSavePath, escapedFilename)
 }
 
 // FlattenLayers generates a Lua script to flatten all visible layers into a single layer.

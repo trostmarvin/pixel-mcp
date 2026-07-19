@@ -29,7 +29,11 @@ import (
 //   - No sprite is active
 //   - The frame number is invalid (when frameNumber > 0)
 func (g *LuaGenerator) ExportSprite(outputPath string, frameNumber int) string {
-	escapedPath := EscapeString(outputPath)
+	mappedPath, err := g.mapPath(outputPath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedPath := EscapeString(mappedPath)
 
 	if frameNumber > 0 {
 		// Export specific frame by creating a temporary sprite with just that frame
@@ -115,7 +119,13 @@ print("Exported successfully")`, escapedPath)
 // Prints JSON with spritesheet_path, frame_count, and optionally metadata_path.
 // Returns an error if no sprite is active.
 func (g *LuaGenerator) ExportSpritesheet(outputPath string, layout string, padding int, includeJSON bool) string {
-	escapedOutput := EscapeString(outputPath)
+	mappedOutput, err := g.mapPath(outputPath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedOutput := EscapeString(mappedOutput)
+	// The reported paths are the tool-visible result and stay in host form.
+	escapedHostOutput := EscapeString(outputPath)
 
 	// Map layout to Aseprite's sheet type
 	var sheetType string
@@ -160,14 +170,15 @@ app.command.ExportSpriteSheet{
 	extrude = false
 }
 
--- Build output JSON
-local result = string.format('{"spritesheet_path":"%%s","frame_count":%%d', outputPath, #spr.frames)
+-- Build output JSON (report host-form paths, not the paths Aseprite saw)
+local hostPath = "%s"
+local result = string.format('{"spritesheet_path":"%%s","frame_count":%%d', hostPath, #spr.frames)
 if %t then
-	local jsonPath = outputPath:gsub("%%.%%w+$", ".json")
+	local jsonPath = hostPath:gsub("%%.%%w+$", ".json")
 	result = result .. string.format(',"metadata_path":"%%s"', jsonPath)
 end
 result = result .. "}"
-print(result)`, escapedOutput, sheetType, dataFormat, padding, padding, padding, includeJSON)
+print(result)`, escapedOutput, sheetType, dataFormat, padding, padding, padding, escapedHostOutput, includeJSON)
 }
 
 // ImportImage generates a Lua script to import an external image as a layer.
@@ -194,7 +205,11 @@ print(result)`, escapedOutput, sheetType, dataFormat, padding, padding, padding,
 //   - The image file cannot be loaded
 //   - The frame number is invalid
 func (g *LuaGenerator) ImportImage(imagePath, layerName string, frameNumber int, x, y *int) string {
-	escapedImage := EscapeString(imagePath)
+	mappedImage, err := g.mapPath(imagePath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedImage := EscapeString(mappedImage)
 	escapedLayer := EscapeString(layerName)
 
 	posX := 0
@@ -275,7 +290,13 @@ print("Image imported successfully")`,
 // Prints JSON with success status and file path: {"success":true,"file_path":"path"}
 // Returns an error if no sprite is active.
 func (g *LuaGenerator) SaveAs(newPath string) string {
-	escapedPath := EscapeString(newPath)
+	mappedPath, err := g.mapPath(newPath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedPath := EscapeString(mappedPath)
+	// The reported path is the tool-visible result and stays in host form.
+	escapedHostPath := EscapeString(newPath)
 
 	return fmt.Sprintf(`local spr = app.activeSprite
 if not spr then
@@ -287,5 +308,5 @@ local newPath = "%s"
 -- Save to new path
 spr:saveAs(newPath)
 
-print(string.format('{"success":true,"file_path":"%%s"}', newPath))`, escapedPath)
+print(string.format('{"success":true,"file_path":"%%s"}', "%s"))`, escapedPath, escapedHostPath)
 }

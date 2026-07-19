@@ -132,7 +132,11 @@ print(json)`,
 // ReplaceWithImage generates a Lua script to replace sprite content with an external image.
 // This flattens all layers and replaces the content with the provided image.
 func (g *LuaGenerator) ReplaceWithImage(imagePath string) string {
-	escapedPath := EscapeString(imagePath)
+	mappedPath, err := g.mapPath(imagePath)
+	if err != nil {
+		return luaScriptError("path translation failed: " + err.Error())
+	}
+	escapedPath := EscapeString(mappedPath)
 
 	return fmt.Sprintf(`local spr = app.activeSprite
 if not spr then

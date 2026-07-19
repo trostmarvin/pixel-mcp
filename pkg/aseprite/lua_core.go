@@ -11,13 +11,40 @@ import (
 // Scripts include proper error handling, transactions for atomicity, and sprite saving.
 //
 // The generator is stateless and safe for concurrent use.
-type LuaGenerator struct{}
+type LuaGenerator struct {
+	mapper PathMapper
+}
 
 // NewLuaGenerator creates a new Lua script generator.
 //
 // The generator is stateless and can be reused for multiple script generation operations.
 func NewLuaGenerator() *LuaGenerator {
-	return &LuaGenerator{}
+	return &LuaGenerator{mapper: IdentityMapper{}}
+}
+
+// NewLuaGeneratorWithMapper creates a generator that translates filesystem
+// paths through the given mapper before embedding them in Lua scripts.
+//
+// Use with DetectPathMapper when the Aseprite process may not share the
+// server's filesystem view, such as a Linux server inside WSL2 driving a
+// Windows Aseprite executable.
+func NewLuaGeneratorWithMapper(m PathMapper) *LuaGenerator {
+	return &LuaGenerator{mapper: m}
+}
+
+// mapPath translates p into the form the Aseprite process must see.
+// A zero-value LuaGenerator maps like IdentityMapper.
+func (g *LuaGenerator) mapPath(p string) (string, error) {
+	if g.mapper == nil {
+		return p, nil
+	}
+	return g.mapper.ToAseprite(p)
+}
+
+// luaScriptError returns a script that immediately raises msg, so path
+// mapping failures travel the same error path as other script failures.
+func luaScriptError(msg string) string {
+	return fmt.Sprintf("error(\"%s\")", EscapeString(msg))
 }
 
 // EscapeString escapes a string for safe use in Lua code.
