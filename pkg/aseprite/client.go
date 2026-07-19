@@ -22,6 +22,7 @@ type Client struct {
 	execPath string
 	tempDir  string
 	timeout  time.Duration
+	mapper   PathMapper
 }
 
 // NewClient creates a new Aseprite client with the specified configuration.
@@ -39,6 +40,7 @@ func NewClient(execPath, tempDir string, timeout time.Duration) *Client {
 		execPath: execPath,
 		tempDir:  tempDir,
 		timeout:  timeout,
+		mapper:   DetectPathMapper(execPath),
 	}
 }
 
@@ -115,11 +117,19 @@ func (c *Client) ExecuteLua(ctx context.Context, script string, spritePath strin
 		if _, err := os.Stat(spritePath); os.IsNotExist(err) {
 			return "", fmt.Errorf("sprite file not found: %s", spritePath)
 		}
-		args = append(args, spritePath)
+		spriteArg, err := c.mapper.ToAseprite(spritePath)
+		if err != nil {
+			return "", fmt.Errorf("failed to map sprite path: %w", err)
+		}
+		args = append(args, spriteArg)
 	}
 
 	// Add script argument
-	args = append(args, "--script", scriptPath)
+	scriptArg, err := c.mapper.ToAseprite(scriptPath)
+	if err != nil {
+		return "", fmt.Errorf("failed to map script path: %w", err)
+	}
+	args = append(args, "--script", scriptArg)
 
 	// Execute command
 	return c.ExecuteCommand(ctx, args)
